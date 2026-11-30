@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Verify the LIVE KabelWacht F-Droid repository against the public Sigstore
-# transparency log and the append-only git history — i.e. check that what the
+# transparency log and the tip of the fdroid-repo branch, i.e. check that what the
 # web server is handing out right now is exactly what CI built and published
 # for everyone. Anyone can run this from anywhere; the more independent places
 # it runs, the stronger the guarantee.
@@ -12,7 +12,10 @@
 #   1. The signed repo index (entry.jar) served live has a provenance
 #      attestation in the Sigstore transparency log for this repository.
 #   2. The latest APK served live has one too.
-#   3. The live index byte-matches the fdroid-repo git branch (append-only).
+#   3. The live index byte-matches the tip of the fdroid-repo git branch. That
+#      branch is a serving copy rewritten (orphan + force-push) on every publish,
+#      so only its current tip is compared; no history is assumed. The append-only
+#      record is the Sigstore log (checks 1 and 2).
 #   4. (if apksigner is available) The APK's signing certificate matches the
 #      pinned digest below.
 #
@@ -67,7 +70,7 @@ else
   say "    FAIL: live $APK_NAME has NO valid attestation"; fail=1
 fi
 
-say "==> 3/4 Comparing live index against the append-only git branch"
+say "==> 3/4 Comparing live index against the tip of the fdroid-repo branch"
 curl -fsS -H "Accept: application/vnd.github.raw" \
   ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} \
   "https://api.github.com/repos/$REPO_SLUG/contents/fdroid/repo/entry.jar?ref=fdroid-repo" \

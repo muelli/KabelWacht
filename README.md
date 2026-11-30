@@ -182,7 +182,7 @@ automatically on **every push to `main` and every tag** by
 - Regular commits are published as `-rc` builds (release candidates). The F-Droid client will **not** auto-update users to these builds (they are hidden via `CurrentVersionCode`), so it's safe to push continuously.
 - Tagged releases are published as stable builds, which *do* trigger auto-updates for users.
 
-To prevent repository size bloat, the workflow statelessly retains only the latest 5 stable builds and 2 `-rc` builds, rewriting the `fdroid-repo` branch from scratch on every run. **Note**: You must disable branch protection (allow force pushes) on the `fdroid-repo` branch for this to work.
+To prevent repository size bloat, the workflow statelessly retains only the latest 5 stable builds and 2 `-rc` builds, rewriting the `fdroid-repo` branch from scratch on every run. **Note**: You must disable branch protection (allow force pushes) on the `fdroid-repo` branch for this to work. The branch is a serving copy, not a history; the append-only record of every published APK and index is the Sigstore attestation log (see [`docs/TRANSPARENCY.md`](docs/TRANSPARENCY.md)).
 
 ### Signing
 
