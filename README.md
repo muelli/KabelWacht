@@ -223,7 +223,9 @@ notice and skips, so it never breaks a tag push.
 ## Scope
 
 One active tunnel at a time. Per-app split tunnelling is intentionally out of scope
-for now.
+for now. The one exception to "everything goes through the tunnel" is the per-tunnel
+*Keep local network reachable* switch (Android 13+), which leaves the private address
+ranges outside a full tunnel.
 
 ## Trademark
 
