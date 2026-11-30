@@ -9,12 +9,14 @@ import android.util.Log
 import android.widget.Toast
 import com.github.muelli.kabelwacht.data.ConditionsStore
 import com.github.muelli.kabelwacht.data.ConfigStore
+import com.github.muelli.kabelwacht.data.LocalNetworkStore
 import com.github.muelli.kabelwacht.data.SettingsStore
 import com.github.muelli.kabelwacht.data.TunnelRepository
 import com.github.muelli.kabelwacht.data.WidgetBindingStore
 import com.github.muelli.kabelwacht.notification.TunnelNotifier
 import com.github.muelli.kabelwacht.vpn.Backends
 import com.github.muelli.kabelwacht.vpn.EndpointWatchdog
+import com.github.muelli.kabelwacht.vpn.LocalNetworkBypass
 import com.github.muelli.kabelwacht.vpn.PeerSilenceMonitor
 import com.github.muelli.kabelwacht.vpn.PhysicalNetworkResolver
 import com.github.muelli.kabelwacht.vpn.TunnelManager
@@ -58,7 +60,8 @@ class AppContainer(context: Context) {
     val settings: SettingsStore = SettingsStore(context)
     val conditionsStore: ConditionsStore = ConditionsStore(context)
     val widgetBindings: WidgetBindingStore = WidgetBindingStore(context)
-    val repository: TunnelRepository = TunnelRepository(ConfigStore(context), conditionsStore, widgetBindings) { old, new ->
+    val localNetwork: LocalNetworkStore = LocalNetworkStore(context)
+    val repository: TunnelRepository = TunnelRepository(ConfigStore(context), conditionsStore, widgetBindings, localNetwork) { old, new ->
         scope.launch { settings.renameAlwaysOnTunnel(old, new) }
     }
     val tunnelManager: TunnelManager = TunnelManager(context, settings, Backends.create(context))
@@ -110,6 +113,11 @@ class AppContainer(context: Context) {
         // up the remembered tunnel (falling back to the only/first one).
         GoBackend.setAlwaysOnCallback {
             scope.launch { activateAlwaysOn() }
+        }
+
+        // Tunnels that opted in keep the local network reachable outside the tunnel.
+        GoBackend.setBuilderCustomizer { tunnel, config, builder ->
+            if (localNetwork.isEnabled(tunnel.name)) LocalNetworkBypass.apply(config, builder)
         }
 
         // Keep the launcher shortcuts and the home-screen widget in step with the
