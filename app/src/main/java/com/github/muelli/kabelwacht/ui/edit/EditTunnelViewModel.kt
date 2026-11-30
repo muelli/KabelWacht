@@ -17,6 +17,7 @@ import com.github.muelli.kabelwacht.util.derivePublicKey
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.BadConfigException
 import com.wireguard.config.Config
+import com.github.muelli.kabelwacht.vpn.LocalNetworkBypass
 import com.wireguard.crypto.KeyPair
 
 /** Editable projection of one `[Peer]` section. */
@@ -70,6 +71,11 @@ class EditTunnelViewModel(
 
     val peers = mutableStateListOf<PeerFormState>()
 
+    /** Let the local network bypass the tunnel (Android 13+, see [LocalNetworkBypass]). */
+    var localNetwork by mutableStateOf(false)
+        private set
+    val localNetworkSupported: Boolean get() = LocalNetworkBypass.isSupported
+
     // Raw view.
     var rawExpanded by mutableStateOf(false)
         private set
@@ -95,7 +101,10 @@ class EditTunnelViewModel(
         initialized = true
 
         val text = when {
-            editName != null -> repository.get(editName)?.also { originalName = it.name }
+            editName != null -> repository.get(editName)?.also {
+                originalName = it.name
+                localNetwork = container.localNetwork.isEnabled(it.name)
+            }
                 ?.let { name = it.name; it.config.toWgQuickString() }
             else -> container.pendingImport?.also { container.pendingImport = null }
         }
@@ -125,6 +134,7 @@ class EditTunnelViewModel(
     fun onDnsChange(value: String) { dns = value; configError = null }
     fun onListenPortChange(value: String) { listenPort = value; configError = null }
     fun onMtuChange(value: String) { mtu = value; configError = null }
+    fun onLocalNetworkChange(value: Boolean) { localNetwork = value }
     fun onRawTextChange(value: String) { rawText = value; configError = null }
 
     /** Fill the empty private-key field with a freshly generated key. */
@@ -188,6 +198,7 @@ class EditTunnelViewModel(
         } else {
             repository.update(existing, trimmedName, config)
         }
+        container.localNetwork.set(trimmedName, localNetwork && localNetworkSupported)
         return true
     }
 
