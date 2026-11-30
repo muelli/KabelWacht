@@ -7,6 +7,13 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 ## [Unreleased]
 
 ### Added
+- **Keep the local network reachable** while a tunnel sends everything through
+  the VPN. A per-tunnel switch on the edit screen (off by default) lets traffic
+  to private addresses (`10/8`, `172.16/12`, `192.168/16`, `169.254/16`,
+  `fc00::/7`, `fe80::/10`) skip the tunnel, so a server or printer on the LAN
+  works without switching the VPN off. It only applies to a tunnel with a
+  `0.0.0.0/0` or `::/0` route, needs Android 13 or newer, and does not get
+  around Android's lockdown. That blocks it as well.
 - The run conditions screen **warns when Android's lockdown is on** ("Block
   connections without VPN"). With lockdown, a network that the conditions
   exclude does not get normal internet: Android blocks all traffic of every app
