@@ -20,7 +20,11 @@ val appPackage = "com.github.muelli.kabelwacht"
 
 android {
     namespace = "com.wireguard.android.tunnel"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     ndkVersion = "27.2.12479018"
 
     compileOptions {
