@@ -59,15 +59,94 @@ android {
 }
 
 // Reuse the upstream sources and manifest (which declares GoBackend$VpnService).
-// Configured through the new-DSL extension type: the generated `android {}`
-// accessor still types sourceSets with AGP's legacy interface, which AGP 9's
-// source-set objects no longer implement (ClassCastException).
+//
+// The Java sources are copied to the build directory first, with one small hook added to
+// GoBackend (see PatchTunnelSources): upstream builds the VpnService.Builder internally and
+// offers no way to add excluded routes, which KabelWacht's "local network access" needs.
+// The patch is a literal text edit that fails the build if upstream's code no longer
+// matches, so a submodule bump can never silently drop it. The submodule stays untouched.
+abstract class PatchTunnelSources : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val upstream: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val patched: DirectoryProperty
+
+    @TaskAction
+    fun patch() {
+        val out = patched.get().asFile
+        out.deleteRecursively()
+        upstream.get().asFile.copyRecursively(out)
+
+        val file = out.resolve("com/wireguard/android/backend/GoBackend.java")
+        var text = file.readText()
+        fun replaceOnce(anchor: String, replacement: String) {
+            check(text.split(anchor).size == 2) { "GoBackend.java changed upstream: expected exactly one `$anchor`" }
+            text = text.replace(anchor, replacement)
+        }
+
+        // 1. The hook itself: a static setter next to setAlwaysOnCallback, and the interface.
+        replaceOnce(
+            "    @Nullable private static native String wgGetConfig(int handle);",
+            """    @Nullable private static BuilderCustomizer builderCustomizer;
+
+    /**
+     * Set a {@link BuilderCustomizer} that may adjust the {@link android.net.VpnService.Builder}
+     * (for example add excluded routes) just before the tunnel interface is established.
+     *
+     * @param customizer Customizer to invoke, or null for none
+     */
+    public static void setBuilderCustomizer(@Nullable final BuilderCustomizer customizer) {
+        builderCustomizer = customizer;
+    }
+
+    @Nullable private static native String wgGetConfig(int handle);""",
+        )
+        replaceOnce(
+            "    /**\n     * Callback for {@link GoBackend} that is invoked when {@link VpnService} is started by the",
+            """    /**
+     * Hook for {@link GoBackend} that is invoked with the builder of every tunnel interface
+     * before it is established.
+     */
+    public interface BuilderCustomizer {
+        void customize(Tunnel tunnel, Config config, android.net.VpnService.Builder builder);
+    }
+
+    /**
+     * Callback for {@link GoBackend} that is invoked when {@link VpnService} is started by the""",
+        )
+
+        // 2. The call, after the routes and before the interface is created.
+        replaceOnce(
+            "            builder.setBlocking(true);",
+            """            final BuilderCustomizer customizer = builderCustomizer;
+            if (customizer != null)
+                customizer.customize(tunnel, config, builder);
+
+            builder.setBlocking(true);""",
+        )
+        file.writeText(text)
+    }
+}
+
+val patchTunnelSources = tasks.register<PatchTunnelSources>("patchTunnelSources") {
+    upstream.set(file("$wg/src/main/java"))
+    patched.set(layout.buildDirectory.dir("patched-java"))
+}
+
 configure<com.android.build.api.dsl.LibraryExtension> {
     sourceSets.named("main") {
         manifest.srcFile("$wg/src/main/AndroidManifest.xml")
-        java.setSrcDirs(listOf("$wg/src/main/java"))
+        // The Java sources come from patchTunnelSources below, not from the submodule.
+        java.setSrcDirs(emptyList<String>())
     }
 }
+
+extensions.getByType<com.android.build.api.variant.LibraryAndroidComponentsExtension>()
+    .onVariants { variant ->
+        variant.sources.java?.addGeneratedSourceDirectory(patchTunnelSources, PatchTunnelSources::patched)
+    }
 
 dependencies {
     implementation(libs.androidx.annotation)

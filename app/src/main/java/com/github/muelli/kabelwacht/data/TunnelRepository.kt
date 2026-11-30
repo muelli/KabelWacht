@@ -18,6 +18,7 @@ class TunnelRepository(
     private val store: ConfigStore,
     private val conditionsStore: ConditionsStore? = null,
     private val widgetBindings: WidgetBindingStore? = null,
+    private val localNetwork: LocalNetworkStore? = null,
     private val onRenamed: ((oldName: String, newName: String) -> Unit)? = null,
 ) {
 
@@ -69,6 +70,7 @@ class TunnelRepository(
             store.rename(oldName, newName)
             conditionsStore?.rename(oldName, newName)
             widgetBindings?.rename(oldName, newName)
+            localNetwork?.rename(oldName, newName)
             onRenamed?.invoke(oldName, newName)
         }
         store.save(newName, config)
@@ -78,6 +80,7 @@ class TunnelRepository(
     fun delete(name: String) {
         store.delete(name)
         conditionsStore?.delete(name)
+        localNetwork?.delete(name)
         refresh()
     }
 

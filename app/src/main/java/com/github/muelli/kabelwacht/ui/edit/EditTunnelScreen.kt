@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -192,6 +193,26 @@ fun EditTunnelScreen(
                         peer.persistentKeepalive, { peer.persistentKeepalive = it },
                         stringResource(R.string.field_keepalive), Modifier.fillMaxWidth(),
                     )
+                }
+            }
+
+            if (viewModel.localNetworkSupported) {
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.local_network_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.local_network_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(checked = viewModel.localNetwork, onCheckedChange = viewModel::onLocalNetworkChange)
+                    }
                 }
             }
 
