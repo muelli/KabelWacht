@@ -13,10 +13,16 @@ platform — can silently hand you a modified build:
    that is not in the log was not built by our CI. Logging the *index* also makes
    split-view attacks (serving different users different repository contents)
    detectable.
-3. **Append-only publication history** — the published repository lives on the
+3. **A serving copy that is checked against the log**: the published repository
+   lives on the
    [`fdroid-repo`](https://github.com/muelli/KabelWacht/tree/fdroid-repo) git
-   branch; every publish is a commit, and the branch is protected against
-   force-pushes and deletion. History cannot be quietly rewritten.
+   branch. This branch is **not** an append-only history: to keep the repository
+   small, every publish rebuilds it from scratch (an orphan commit holding only the
+   latest 5 stable and 2 `-rc` APKs plus the signed index) and force-pushes it. The
+   append-only record is the Sigstore log from point 2, which keeps an entry for
+   every APK and index ever published even after the branch has dropped the file.
+   The branch is only compared with the live site and the log, never trusted as
+   history.
 
 A scheduled [transparency monitor](../.github/workflows/transparency-monitor.yml)
 re-checks the live repository daily and raises a public alarm on any mismatch.
@@ -40,8 +46,8 @@ scripts/verify-transparency.sh
 
 This fetches the live index and latest APK from
 `https://muelli.github.io/KabelWacht/fdroid/repo`, checks both against the
-transparency log, compares the index with the append-only branch, and checks the
-signing certificate. Run it from anywhere — the more independent vantage points,
+transparency log, compares the index with the tip of the `fdroid-repo` branch (the
+serving copy, not a history), and checks the signing certificate. Run it from anywhere: the more independent vantage points,
 the stronger the guarantee.
 
 ## Pin the signing certificate
@@ -63,8 +69,8 @@ covers the index signing key; the certificate above covers the APKs).
 | Attack | Caught by |
 | --- | --- |
 | Modified APK on the web server / CDN | attestation check (monitor or any user) |
-| Split view: different index for different users | index attestation + append-only branch |
-| Rewriting already-published history | branch protection + Rekor's append-only log |
+| Split view: different index for different users | index attestation in Rekor, plus the live-vs-branch comparison |
+| Rewriting already-published history | Rekor's append-only log. The `fdroid-repo` branch is rewritten by design on every publish and is *not* protected against force-pushes, so it proves nothing about history; a rewrite that drops or alters an artifact still cannot remove its attestation from the log |
 | Signing key stolen and used outside CI | artifact exists but has no attestation |
 | **Compromised CI producing a malicious build** | **not caught by transparency** — this is what reproducible builds are for: rebuild from source and compare |
 | Malicious source code | none of the above — source review is the only defence |

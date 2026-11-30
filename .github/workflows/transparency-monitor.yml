@@ -2,7 +2,8 @@ name: Transparency monitor
 
 # Acts as an independent-ish transparency monitor: fetches the LIVE published
 # F-Droid repository the way any user would and verifies it against the public
-# Sigstore transparency log, the append-only fdroid-repo branch, and the pinned
+# Sigstore transparency log, the current tip of the fdroid-repo branch (a serving
+# copy rewritten on every publish, not an append-only history), and the pinned
 # signing certificate. A failure means users may be receiving artifacts that CI
 # never built — it opens an issue immediately.
 #
@@ -39,7 +40,7 @@ jobs:
           if [ -z "$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number')" ]; then
             gh label create security --color B60205 2>/dev/null || true  # must exist for --label
             gh issue create --title "$TITLE" --label security --body \
-              "The scheduled transparency monitor found that the live published repository does not match what CI built and logged in the Sigstore transparency log (or the append-only branch history). Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+              "The scheduled transparency monitor found that the live published repository does not match what CI built and logged in the Sigstore transparency log (or the current fdroid-repo branch). Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
           Until resolved, treat the published repository as untrusted."
           fi
