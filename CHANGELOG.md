@@ -6,16 +6,7 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
-### Added
-- **Meta+/ shows the keyboard shortcuts** (search, new tunnel, delete, save) in
-  Android's shortcuts overlay.
-- **Ctrl+1 to Ctrl+9 switch the first nine tunnels** of the list on or off, the
-  same as their switch.
-
-### Changed
-- In desktop mode a new window opens at a natural size (560 by 760 dp) instead
-  of a large default that left the content in a narrow, heavily padded column.
-  Resizing the window no longer restarts the screen.
+## [220] — versionCode 220
 
 ### Added
 - **Keep the local network reachable** while a tunnel sends everything through
@@ -25,12 +16,24 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
   works without switching the VPN off. It only applies to a tunnel with a
   `0.0.0.0/0` or `::/0` route, needs Android 13 or newer, and does not get
   around Android's lockdown. That blocks it as well.
+- **Meta+/ shows the keyboard shortcuts** (search, new tunnel, delete, save) in
+  Android's shortcuts overlay.
+- **Ctrl+1 to Ctrl+9 switch the first nine tunnels** of the list on or off, the
+  same as their switch.
 - The run conditions screen **warns when Android's lockdown is on** ("Block
   connections without VPN"). With lockdown, a network that the conditions
   exclude does not get normal internet: Android blocks all traffic of every app
   while no VPN is up, and the app cannot change that. Android only tells while a
   tunnel is connected, so the notice goes by what was seen the last time one
   connected.
+
+### Changed
+- In desktop mode a new window opens at a natural size (560 by 760 dp) instead
+  of a large default that left the content in a narrow, heavily padded column.
+  Resizing the window no longer restarts the screen.
+- Built against Android API 37.1 (required by Compose 1.13), with AGP 9.5.3,
+  Gradle 9.9.2 and Robolectric 4.18.1. Nothing changes for users; the minimum
+  Android version stays 10.
 
 ## [187] — versionCode 187
 
