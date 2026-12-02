@@ -4,6 +4,10 @@
 package com.github.muelli.kabelwacht
 
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -20,6 +24,34 @@ class MainActivity : ComponentActivity() {
                 KabelWachtNavHost()
             }
         }
+    }
+
+    /**
+     * Feeds Android's keyboard-shortcuts overlay (Meta+/ on a desktop-mode or
+     * hardware-keyboard device). The shortcuts themselves are handled in the
+     * screens; this only tells the system about them.
+     */
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += KeyboardShortcutGroup(
+            getString(R.string.shortcuts_group_tunnels),
+            listOf(
+                KeyboardShortcutInfo(getString(R.string.shortcut_search), KeyEvent.KEYCODE_F, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.shortcut_close_search), KeyEvent.KEYCODE_ESCAPE, 0),
+                KeyboardShortcutInfo(getString(R.string.shortcut_new_tunnel), KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.shortcut_delete_tunnel), KeyEvent.KEYCODE_FORWARD_DEL, 0),
+            ),
+        )
+        data += KeyboardShortcutGroup(
+            getString(R.string.shortcuts_group_editor),
+            listOf(
+                KeyboardShortcutInfo(getString(R.string.shortcut_save), KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON),
+            ),
+        )
     }
 
     override fun onStart() {

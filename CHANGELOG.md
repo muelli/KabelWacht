@@ -7,6 +7,14 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 ## [Unreleased]
 
 ### Added
+- **Meta+/ shows the keyboard shortcuts** (search, new tunnel, delete, save) in
+  Android's shortcuts overlay.
+
+### Changed
+- In desktop mode a new window opens at a natural size (560 by 760 dp) instead
+  of a large default that left the content in a narrow, heavily padded column.
+
+### Added
 - **Keep the local network reachable** while a tunnel sends everything through
   the VPN. A per-tunnel switch on the edit screen (off by default) lets traffic
   to private addresses (`10/8`, `172.16/12`, `192.168/16`, `169.254/16`,

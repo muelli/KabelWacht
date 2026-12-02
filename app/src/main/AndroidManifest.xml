@@ -48,6 +48,15 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.KabelWacht">
+            <!-- A freeform (desktop-mode) window starts about as wide as the content
+                 column instead of at the system's large default, which left it
+                 mostly empty margin. Users can still resize it. -->
+            <layout
+                android:defaultWidth="560dp"
+                android:defaultHeight="760dp"
+                android:minWidth="320dp"
+                android:minHeight="420dp"
+                android:gravity="center" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
