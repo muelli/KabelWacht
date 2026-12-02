@@ -1,0 +1,7 @@
+New: a per-tunnel switch, "Keep local network reachable", lets traffic to
+private addresses (192.168.x.x, 10.x.x.x and so on) skip the tunnel, so
+devices on your LAN work while the VPN is on. Off by default, needs Android
+13 or newer.
+
+The run conditions screen now warns when Android's "Block connections
+without VPN" is on, since it leaves excluded networks without internet.

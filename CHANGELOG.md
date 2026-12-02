@@ -6,6 +6,8 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+## [217] — versionCode 217
+
 ### Added
 - **Keep the local network reachable** while a tunnel sends everything through
   the VPN. A per-tunnel switch on the edit screen (off by default) lets traffic
@@ -20,6 +22,11 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
   while no VPN is up, and the app cannot change that. Android only tells while a
   tunnel is connected, so the notice goes by what was seen the last time one
   connected.
+
+### Changed
+- Built against Android API 37.1 (required by Compose 1.13), with AGP 9.5.3,
+  Gradle 9.9.2 and Robolectric 4.18.1. Nothing changes for users; the minimum
+  Android version stays 10.
 
 ## [187] — versionCode 187
 

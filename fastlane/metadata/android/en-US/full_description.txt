@@ -23,7 +23,11 @@ Features:
 * Run conditions: let a tunnel connect and disconnect by itself depending
   on the network — only on Wi-Fi, every Wi-Fi except the ones you list,
   only on chosen networks, never on mobile data or while roaming, or on
-  unmetered connections only.
+  unmetered connections only. The screen warns you when Android's "Block
+  connections without VPN" would leave excluded networks without internet.
+* Keep your local network reachable while a tunnel sends everything through
+  the VPN: a per-tunnel switch (off by default, Android 13 or newer) lets
+  traffic to private addresses such as 192.168.x.x skip the tunnel.
 * Always-on VPN support, including reconnecting after a reboot.
 * A structured editor with Interface and Peer sections, with the complete
   wg-quick file one tap away. It shows the tunnel's public key too, ready
