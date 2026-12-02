@@ -9,10 +9,13 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 ### Added
 - **Meta+/ shows the keyboard shortcuts** (search, new tunnel, delete, save) in
   Android's shortcuts overlay.
+- **Ctrl+1 to Ctrl+9 switch the first nine tunnels** of the list on or off, the
+  same as their switch.
 
 ### Changed
 - In desktop mode a new window opens at a natural size (560 by 760 dp) instead
   of a large default that left the content in a narrow, heavily padded column.
+  Resizing the window no longer restarts the screen.
 
 ### Added
 - **Keep the local network reachable** while a tunnel sends everything through

@@ -288,6 +288,14 @@ fun TunnelListScreen(
                         onCreate()
                         true
                     }
+                    event.isCtrlPressed && event.key in TUNNEL_NUMBER_KEYS -> {
+                        // Ctrl+1..9 switches the n-th tunnel of the list as shown, like its switch.
+                        val shownNow = TunnelSearch.filter(profiles, viewModel.searchQuery)
+                        shownNow.getOrNull(TUNNEL_NUMBER_KEYS.indexOf(event.key))?.let {
+                            toggle(it, up = activeTunnel != it.name)
+                        }
+                        true
+                    }
                     event.key == Key.Escape && viewModel.searchActive -> {
                         viewModel.closeSearch()
                         true
@@ -660,3 +668,8 @@ private fun qrScanOptions(prompt: String) = ScanOptions().apply {
     setBeepEnabled(false)
     setOrientationLocked(false)
 }
+
+/** The keys that, with Ctrl, switch the first nine tunnels of the list. */
+internal val TUNNEL_NUMBER_KEYS = listOf(
+    Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine,
+)

@@ -44,7 +44,13 @@ class MainActivity : ComponentActivity() {
                 KeyboardShortcutInfo(getString(R.string.shortcut_close_search), KeyEvent.KEYCODE_ESCAPE, 0),
                 KeyboardShortcutInfo(getString(R.string.shortcut_new_tunnel), KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON),
                 KeyboardShortcutInfo(getString(R.string.shortcut_delete_tunnel), KeyEvent.KEYCODE_FORWARD_DEL, 0),
-            ),
+            ) + (1..9).map { n ->
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_toggle_tunnel, n),
+                    KeyEvent.KEYCODE_0 + n,
+                    KeyEvent.META_CTRL_ON,
+                )
+            },
         )
         data += KeyboardShortcutGroup(
             getString(R.string.shortcuts_group_editor),

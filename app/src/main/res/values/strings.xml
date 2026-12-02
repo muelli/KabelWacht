@@ -51,6 +51,7 @@
     <string name="shortcut_close_search">Close search</string>
     <string name="shortcut_new_tunnel">New tunnel</string>
     <string name="shortcut_delete_tunnel">Delete the focused tunnel</string>
+    <string name="shortcut_toggle_tunnel">Switch tunnel %1$d on or off</string>
     <string name="shortcut_save">Save tunnel</string>
     <string name="field_allowed_ips">Allowed IPs</string>
     <string name="field_keepalive">Persistent keepalive (seconds)</string>
