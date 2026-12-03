@@ -126,9 +126,13 @@ class EndpointWatchdog(
  * Stuck means one of:
  *  - no handshake yet although something was sent (the handshake attempts
  *    themselves count), or
- *  - the last handshake is older than [staleHandshakeSeconds] although more has
- *    been sent since. A healthy tunnel that is sending renews its handshake
- *    every two minutes; an idle one sends nothing and is left alone.
+ *  - the last handshake is older than [staleHandshakeSeconds] and the latest
+ *    thing the tunnel did was send, with nothing received since. A healthy
+ *    tunnel that is sending renews its handshake every two minutes; an idle one
+ *    sends nothing and is left alone. A tunnel that was used and then went quiet
+ *    is idle too, although it did send after its last handshake: its peer
+ *    answers whatever it received with data or a keepalive, which ends the
+ *    unanswered stretch, so only a peer that stays silent keeps it going.
  *
  * The condition has to hold for [stallGraceMillis] first, so that the traffic
  * that restarts an idle tunnel, whose handshake takes a moment, does not count.
@@ -143,7 +147,7 @@ class StallTracker(
     private var lastRx = 0L
     private var lastTx = 0L
     private var lastHandshake: Long? = null
-    private var txAtHandshake = 0L
+    private var unanswered = false
     private var stalledSince: Long? = null
     private var nextCheckAt = 0L
     private var step = 0
@@ -156,23 +160,32 @@ class StallTracker(
     fun onSample(stats: TunnelStatistics, now: Long): Boolean {
         // Counters that went back to zero belong to a tunnel that was started anew.
         if (stats.rxBytes < lastRx || stats.txBytes < lastTx) reset()
+        val received = stats.rxBytes > lastRx
+        val sent = stats.txBytes > lastTx
         lastRx = stats.rxBytes
         lastTx = stats.txBytes
 
-        if (stats.lastHandshakeEpochMillis != lastHandshake) {
+        val newHandshake = stats.lastHandshakeEpochMillis != lastHandshake
+        if (newHandshake) {
             lastHandshake = stats.lastHandshakeEpochMillis
-            txAtHandshake = stats.txBytes
             if (lastHandshake != null) {
                 step = 0
                 nextCheckAt = 0
             }
+        }
+        // Anything received, a handshake included, is an answer; sending without one is
+        // what keeps the tunnel looking stuck, until the next answer.
+        if (received || (newHandshake && lastHandshake != null)) {
+            unanswered = false
+        } else if (sent) {
+            unanswered = true
         }
 
         val age = stats.handshakeAgeSeconds
         val stuck = if (age == null) {
             stats.txBytes > 0
         } else {
-            age >= staleHandshakeSeconds && stats.txBytes > txAtHandshake
+            age >= staleHandshakeSeconds && unanswered
         }
         if (!stuck) {
             stalledSince = null
@@ -196,7 +209,7 @@ class StallTracker(
         lastRx = 0
         lastTx = 0
         lastHandshake = null
-        txAtHandshake = 0
+        unanswered = false
         stalledSince = null
         nextCheckAt = 0
         step = 0
