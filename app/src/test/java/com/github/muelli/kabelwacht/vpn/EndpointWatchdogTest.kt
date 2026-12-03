@@ -80,6 +80,30 @@ class StallTrackerTest {
     }
 
     @Test
+    fun a_tunnel_that_was_used_and_went_quiet_is_not_a_problem() {
+        // A session after a fresh handshake, traffic both ways...
+        tracker.onSample(stats(500, 1_000, h, at = h + 5_000), now = 5_000)
+        tracker.onSample(stats(5_000, 9_000, h, at = h + 100_000), now = 100_000)
+        // ...the last exchange, the peer's keepalive included...
+        tracker.onSample(stats(5_200, 9_300, h, at = h + 110_000), now = 110_000)
+        // ...and then nothing for a quarter of an hour. The handshake is old and more was
+        // sent since it, but everything was answered: no stall, however long this lasts.
+        for (minute in 4..15) {
+            val t = minute * 60_000L
+            assertFalse(tracker.onSample(stats(5_200, 9_300, h, at = h + t), now = t))
+            assertFalse(tracker.isStalled(t))
+        }
+    }
+
+    @Test
+    fun a_peer_that_goes_silent_after_a_session_is_stuck() {
+        tracker.onSample(stats(5_000, 9_000, h, at = h + 100_000), now = 100_000)
+        // The next things sent are not answered, and no handshake follows.
+        assertFalse(tracker.onSample(stats(5_000, 9_200, h, at = h + 300_000), now = 300_000))
+        assertTrue(tracker.onSample(stats(5_000, 9_400, h, at = h + 345_000), now = 345_000))
+    }
+
+    @Test
     fun the_traffic_that_wakes_an_idle_tunnel_does_not_count_when_the_handshake_follows() {
         tracker.onSample(stats(500, 1_000, h, at = h + 5_000), now = 5_000)
         // Traffic after ten idle minutes: stuck for the moment...

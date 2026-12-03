@@ -6,6 +6,16 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Fixed
+- The **"peer does not answer" alert no longer fires on a tunnel that was
+  simply used and then left alone**. Without a persistent keepalive, the
+  handshake of an idle tunnel ages, and the alert took the traffic of the
+  finished session for unanswered sending, so it came back a minute or two
+  after every use and went away when the tunnel was used again. It now needs
+  something sent that nothing answered, which only a silent peer causes.
+  Hostname-endpoint recovery shares the check, so it no longer looks the name
+  up for nothing either.
+
 ## [220] — versionCode 220
 
 ### Added
