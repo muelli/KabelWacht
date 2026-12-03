@@ -6,6 +6,15 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Added
+- **Wi-Fi name rules can work right after a restart.** On Android 14 and newer
+  the monitor, started at boot, was refused the location service type, so the
+  Wi-Fi name stayed hidden and a rule on it (for example "not on my home Wi-Fi")
+  could not decide until the app was opened (#90). The Wi-Fi rules section now
+  offers an optional "Allow all the time" step for Location once the normal
+  Location permission is granted. It is never asked for otherwise, and your
+  position is still never read or stored.
+
 ### Fixed
 - The **"peer does not answer" alert no longer fires on a tunnel that was
   simply used and then left alone**. Without a persistent keepalive, the

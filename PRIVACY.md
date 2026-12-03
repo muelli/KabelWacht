@@ -36,7 +36,7 @@ receives nothing.
 | Permission | Why |
 | --- | --- |
 | Internet, network state | To establish the VPN tunnels you configure. |
-| Wi-Fi state, location | To read the name of the current Wi-Fi network, but only if you set up run conditions based on Wi-Fi names. Android requires location permission for this. Your location is never read, stored, or sent anywhere. |
+| Wi-Fi state, location | To read the name of the current Wi-Fi network, but only if you set up run conditions based on Wi-Fi names. Android requires location permission for this. If you also choose "Allow all the time" (optional), the Wi-Fi name can be read after a restart before you open the app. Your location is never read, stored, or sent anywhere. |
 | Camera | To scan a tunnel's QR code when you choose to. Images are processed on the device and not stored. |
 | Biometrics | To confirm it is you, using the device lock, before a tunnel configuration with its private key is exported. Handled entirely by Android; the app never sees biometric data. |
 | Notifications, foreground service | To show that a tunnel or its automation is running. |

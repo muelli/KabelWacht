@@ -5,6 +5,7 @@ package com.github.muelli.kabelwacht.ui.conditions
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -59,6 +60,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.muelli.kabelwacht.R
@@ -68,6 +71,7 @@ import com.github.muelli.kabelwacht.data.WifiConditionMode
 import com.github.muelli.kabelwacht.ui.AppViewModelProvider
 import com.github.muelli.kabelwacht.ui.rememberNotificationPermissionState
 import com.github.muelli.kabelwacht.ui.theme.MaxContentWidth
+import com.github.muelli.kabelwacht.vpn.automation.BackgroundLocation
 import com.github.muelli.kabelwacht.vpn.automation.ConditionMonitorService
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -103,6 +107,20 @@ fun RunConditionsScreen(
             // no tunnel has rules enabled).
             ConditionMonitorService.sync(context, true)
         }
+    }
+
+    // "Allow all the time" lets the boot-started monitor still read Wi-Fi names (#90).
+    // Android 11+ answers this request from the app's settings page, so the result
+    // also gets re-read when the user comes back to the screen.
+    var hasBackgroundLocation by remember { mutableStateOf(BackgroundLocation.isGranted(context)) }
+    val backgroundLocationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        hasBackgroundLocation = BackgroundLocation.isGranted(context)
+        if (hasBackgroundLocation) ConditionMonitorService.sync(context, true)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasBackgroundLocation = BackgroundLocation.isGranted(context)
     }
 
     // Automation runs as a foreground service whose notification Android 13+ only
@@ -272,6 +290,23 @@ fun RunConditionsScreen(
                                                         Manifest.permission.ACCESS_FINE_LOCATION,
                                                         Manifest.permission.ACCESS_COARSE_LOCATION,
                                                     ),
+                                                )
+                                            },
+                                        )
+                                    }
+
+                                    if (BackgroundLocation.shouldOffer(
+                                            Build.VERSION.SDK_INT,
+                                            hasLocationPermission,
+                                            hasBackgroundLocation,
+                                        )
+                                    ) {
+                                        PermissionNotice(
+                                            title = stringResource(R.string.background_location_needed_title),
+                                            description = stringResource(R.string.background_location_needed_desc),
+                                            onRequestPermission = {
+                                                backgroundLocationLauncher.launch(
+                                                    Manifest.permission.ACCESS_BACKGROUND_LOCATION,
                                                 )
                                             },
                                         )
