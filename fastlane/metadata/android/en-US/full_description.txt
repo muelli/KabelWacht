@@ -46,7 +46,8 @@ Privacy and freedom:
 * The only network connection made is your own WireGuard tunnel.
 * Location permission is optional and asked for only if you set up Wi-Fi
   network-name rules, because Android requires it to read Wi-Fi names.
-  Your location is never used or stored.
+  "Allow all the time" is a further optional step, so those rules work
+  right after a restart. Your location is never used or stored.
 * Release builds are reproducible: anyone can rebuild the published APK
   from source and get the same bytes.
 

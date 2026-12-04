@@ -145,6 +145,8 @@
     <string name="no_ssids_configured">No networks added yet</string>
     <string name="location_permission_needed_title">Location permission for Wi-Fi names</string>
     <string name="location_permission_needed_desc">Android requires Location permission to read Wi-Fi network names (SSID). KabelWacht never uses or tracks your GPS location.</string>
+    <string name="background_location_needed_title">Wi-Fi names after a restart</string>
+    <string name="background_location_needed_desc">After the phone restarts, Android hides Wi-Fi names from KabelWacht until you open the app, so these rules cannot decide before then. Choose \"Allow all the time\" for Location to fix that. This is optional. KabelWacht still never uses or tracks your GPS location.</string>
     <string name="grant_permission">Grant permission</string>
     <string name="notification_permission_needed_title">Notifications are off</string>
     <string name="notification_permission_needed_desc">Run conditions still work, but without notification permission KabelWacht cannot show that automation is active or tell you when the always-on VPN failed to connect.</string>
