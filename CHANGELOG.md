@@ -6,6 +6,8 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+## [225] — versionCode 225
+
 ### Added
 - **Wi-Fi name rules can work right after a restart.** On Android 14 and newer
   the monitor, started at boot, was refused the location service type, so the

@@ -1,0 +1,8 @@
+New: Wi-Fi name rules can work right after a restart. On Android 14 and
+newer, Android hides the Wi-Fi name from the app until you open it. The Wi-Fi
+rules section now offers an optional "Allow all the time" step for Location
+that fixes this. It is asked for only when needed, and your position is never
+read or stored.
+
+Fixed: the "peer does not answer" alert no longer comes back after every use
+of a tunnel that is then left alone.
