@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
@@ -304,6 +305,7 @@ fun RunConditionsScreen(
                                         PermissionNotice(
                                             title = stringResource(R.string.background_location_needed_title),
                                             description = stringResource(R.string.background_location_needed_desc),
+                                            warning = true,
                                             onRequestPermission = {
                                                 backgroundLocationLauncher.launch(
                                                     Manifest.permission.ACCESS_BACKGROUND_LOCATION,
@@ -589,10 +591,15 @@ private fun PermissionNotice(
     title: String,
     description: String,
     onRequestPermission: () -> Unit,
+    warning: Boolean = false,
 ) {
     OutlinedCard(
         colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+            containerColor = if (warning) {
+                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+            } else {
+                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
+            },
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -602,21 +609,29 @@ private fun PermissionNotice(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Outlined.Info,
+                    if (warning) Icons.Outlined.Warning else Icons.Outlined.Info,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    tint = if (warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    color = if (warning) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    },
                 )
             }
             Text(
                 description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                color = if (warning) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                },
             )
             OutlinedButton(
                 onClick = onRequestPermission,

@@ -6,6 +6,13 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Changed
+- The **"Allow all the time" step for Wi-Fi names is harder to miss**. The notice
+  on the run conditions screen is now a warning and says that "Allow only while
+  using the app" is not enough. A tunnel with a Wi-Fi name rule also shows "Wi-Fi
+  rule may not work after a restart" on its row in the list, until the grant is
+  made. Both go away once Location is set to "Allow all the time" (#90).
+
 ## [225] — versionCode 225
 
 ### Added

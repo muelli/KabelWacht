@@ -32,6 +32,15 @@ object BackgroundLocation {
     fun shouldOffer(sdkInt: Int, hasFineLocation: Boolean, hasBackground: Boolean): Boolean =
         isSupported(sdkInt) && hasFineLocation && !hasBackground
 
+    /**
+     * Whether a tunnel's Wi-Fi name rule is at risk: it needs the name, and without
+     * the background grant the name is hidden after a restart, so the rule cannot
+     * decide until the app is opened. Shown as a warning, not only as a notice, since
+     * leaving Location on "While using the app" looks finished but is not (#90).
+     */
+    fun ruleAtRisk(sdkInt: Int, usesWifiName: Boolean, hasBackground: Boolean): Boolean =
+        usesWifiName && isSupported(sdkInt) && !hasBackground
+
     fun isGranted(context: Context): Boolean =
         !isSupported(Build.VERSION.SDK_INT) ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
