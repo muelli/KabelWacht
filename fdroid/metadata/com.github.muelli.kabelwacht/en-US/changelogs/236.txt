@@ -1,0 +1,6 @@
+Changed: the "Allow all the time" step for Wi-Fi names is harder to miss. The
+notice is now a warning and says that "Allow only while using the app" is not
+enough. A tunnel with a Wi-Fi name rule also shows a warning in the list until
+Location is set to "Allow all the time".
+
+Also: updated Kotlin, Compose, and build tooling.
