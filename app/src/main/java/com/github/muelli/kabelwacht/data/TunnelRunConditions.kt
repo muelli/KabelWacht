@@ -28,6 +28,10 @@ data class TunnelRunConditions(
     val ethernetEnabled: Boolean = true,
     val requireUnmetered: Boolean = false,
 ) {
+    /** Whether a rule here depends on reading the Wi-Fi name (so on Location access). */
+    val usesWifiName: Boolean
+        get() = enabled && wifiEnabled && wifiMode != WifiConditionMode.ANY
+
     /**
      * Evaluates whether the tunnel should be connected for the given [network] snapshot.
      */

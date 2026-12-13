@@ -7,6 +7,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
@@ -97,6 +98,7 @@ import com.github.muelli.kabelwacht.ui.theme.MaxContentWidth
 import com.github.muelli.kabelwacht.util.confirmDeviceCredential
 import com.github.muelli.kabelwacht.util.copyPublicKey
 import com.github.muelli.kabelwacht.vpn.TunnelStatistics
+import com.github.muelli.kabelwacht.vpn.automation.BackgroundLocation
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.launch
@@ -122,8 +124,13 @@ fun TunnelListScreen(
     val statistics by viewModel.statistics.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
 
+    // The background grant is made in Android's settings: read it again on return.
+    var hasBackgroundLocation by remember { mutableStateOf(BackgroundLocation.isGranted(context)) }
     // Profiles may change on disk (adb push, backup restore): re-read them on resume.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onResume()
+        hasBackgroundLocation = BackgroundLocation.isGranted(context)
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -415,6 +422,11 @@ fun TunnelListScreen(
                             statistics = statistics?.takeIf { it.tunnelName == profile.name },
                             isAlwaysOn = alwaysOnTunnel == profile.name,
                             hasConditions = conditions[profile.name]?.enabled == true,
+                            wifiRuleAtRisk = BackgroundLocation.ruleAtRisk(
+                                Build.VERSION.SDK_INT,
+                                conditions[profile.name]?.usesWifiName == true,
+                                hasBackgroundLocation,
+                            ),
                             onToggle = { up -> toggle(profile, up) },
                             onClick = { onEdit(profile.name) },
                             onEditClick = { onEdit(profile.name) },
@@ -576,6 +588,7 @@ private fun TunnelRow(
     statistics: TunnelStatistics?,
     isAlwaysOn: Boolean,
     hasConditions: Boolean,
+    wifiRuleAtRisk: Boolean,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
     onEditClick: () -> Unit,
@@ -612,6 +625,14 @@ private fun TunnelRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (wifiRuleAtRisk) {
+                    Text(
+                        stringResource(R.string.background_location_row_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.clickable(onClick = onConditionsClick),
+                    )
+                }
                 if (isActive && statistics != null) {
                     Text(
                         TunnelNotifier.statisticsLine(LocalContext.current, statistics),
