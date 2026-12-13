@@ -6,6 +6,8 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+## [236] — versionCode 236
+
 ### Changed
 - The **"Allow all the time" step for Wi-Fi names is harder to miss**. The notice
   on the run conditions screen is now a warning and says that "Allow only while
