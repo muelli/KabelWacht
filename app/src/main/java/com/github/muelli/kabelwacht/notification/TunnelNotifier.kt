@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import com.github.muelli.kabelwacht.MainActivity
 import com.github.muelli.kabelwacht.R
@@ -142,6 +143,32 @@ class TunnelNotifier(
         manager.cancel(name, PEER_SILENT_NOTIFICATION_ID)
     }
 
+    /** Restarting [name] got it through again while always-on VPN is off: point that out. */
+    fun suggestAlwaysOn(name: String) {
+        val text = context.getString(R.string.always_on_hint_text)
+        val settings =
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(Settings.ACTION_VPN_SETTINGS),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        manager.notify(
+            name,
+            ALWAYS_ON_HINT_NOTIFICATION_ID,
+            NotificationCompat
+                .Builder(context, SILENT_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_tile_tunnel)
+                .setContentTitle(context.getString(R.string.always_on_hint_title, name))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(settings)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .build(),
+        )
+    }
+
     /** Always-on VPN could not bring [name] up, even after retrying. */
     fun alwaysOnFailed(name: String) {
         alert(
@@ -261,6 +288,7 @@ class TunnelNotifier(
 
         // Apart from the other alerts, so that clearing it cannot clear one of those.
         private const val PEER_SILENT_NOTIFICATION_ID = 2004
+        private const val ALWAYS_ON_HINT_NOTIFICATION_ID = 2005
         private const val STATUS_REFRESH_MILLIS = 2000L
 
         /** "↓ 1.2 MiB · ↑ 340 KiB · handshake 12 s ago", shared with the tunnel list. */

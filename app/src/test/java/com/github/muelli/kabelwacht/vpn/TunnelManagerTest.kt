@@ -290,6 +290,24 @@ class TunnelManagerTest {
     }
 
     @Test
+    fun a_restart_keeps_the_address_in_use_and_still_knows_the_hostname() {
+        val named = TunnelProfile(
+            "n",
+            ConfigStore.parse(config.toWgQuickString().replace("192.95.5.69:", "localhost:")),
+        )
+        up(named)
+        val before = manager.endpointsInUse("n")
+
+        runBlocking { manager.restart(named) }
+
+        val endpoint = backend.lastUpConfig!!.peers.single().endpoint.get()
+        assertEquals(before.getValue("localhost").trim('[', ']'), endpoint.host.trim('[', ']'))
+        assertEquals(before, manager.endpointsInUse("n"))
+        assertEquals(2, backend.upsOf("n"))
+        assertTrue(alerts.isEmpty())
+    }
+
+    @Test
     fun endpoints_given_as_addresses_are_not_tracked() {
         up(a)
         assertTrue(manager.endpointsInUse("a").isEmpty())

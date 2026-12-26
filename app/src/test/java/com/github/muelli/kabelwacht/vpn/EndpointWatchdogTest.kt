@@ -190,6 +190,9 @@ class EndpointWatchdogTest {
     private val lookups = AtomicInteger()
     private var answer: () -> List<String> = { listOf("203.0.113.7") }
 
+    private val recovered = java.util.Collections.synchronizedList(mutableListOf<String>())
+    @Volatile private var online = true
+
     // Looks stuck at once, and has a long wait between checks.
     private fun watchdog() = EndpointWatchdog(
         tunnels = tunnels,
@@ -200,6 +203,8 @@ class EndpointWatchdogTest {
                 return answer()
             }
         },
+        online = { online },
+        onRecovered = { recovered += it },
         now = System::currentTimeMillis,
         pollMillis = 5,
         resolveTimeoutMillis = 1_000,
@@ -233,7 +238,7 @@ class EndpointWatchdogTest {
     }
 
     @Test
-    fun an_endpoint_that_is_where_it_was_is_not_reconnected_and_not_asked_again_at_once() {
+    fun an_endpoint_that_is_where_it_was_is_restarted_once_and_not_asked_again_at_once() {
         tunnels.addresses = mapOf("vpn.example.org" to "198.51.100.1")
         answer = { listOf("198.51.100.1", "2001:db8::1") }
 
@@ -241,7 +246,9 @@ class EndpointWatchdogTest {
         waitFor("a lookup") { lookups.get() >= 1 }
         Thread.sleep(150)
 
-        assertEquals(1, lookups.get())
+        // One lookup before the restart, one after it, then the long wait.
+        assertEquals(2, lookups.get())
+        assertEquals(1, tunnels.restarts.get())
         assertEquals(0, tunnels.reconnects.get())
     }
 
@@ -270,15 +277,45 @@ class EndpointWatchdogTest {
     }
 
     @Test
-    fun a_tunnel_with_only_literal_endpoints_is_never_looked_at() {
-        tunnels.addresses = emptyMap()
-
+    fun a_stalled_tunnel_with_literal_endpoints_is_restarted_only_once() {
         start()
+        waitFor("a restart") { tunnels.restarts.get() >= 1 }
         Thread.sleep(150)
 
-        assertEquals(0, lookups.get())
-        assertEquals(0, tunnels.sampleCount.get())
+        assertEquals(1, tunnels.restarts.get())
         assertEquals(0, tunnels.reconnects.get())
+        assertEquals(0, lookups.get())
+    }
+
+    @Test
+    fun without_a_network_the_restart_is_saved_for_later() {
+        online = false
+        start()
+        Thread.sleep(150)
+        assertEquals(0, tunnels.restarts.get())
+    }
+
+    @Test
+    fun a_handshake_right_after_the_restart_is_reported_and_allows_another() {
+        var handshakeAt: Long? = null
+        var rx = 0L
+        var tx = 296L
+        tunnels.stats = {
+            val now = System.currentTimeMillis()
+            tx += 148 // Keeps sending, answered or not.
+            TunnelStatistics("a", rx, tx, handshakeAt, now)
+        }
+
+        start()
+        waitFor("a restart") { tunnels.restarts.get() >= 1 }
+        rx = 100
+        handshakeAt = System.currentTimeMillis() + 1
+        waitFor("the report") { recovered.isNotEmpty() }
+        assertEquals(listOf("a"), recovered)
+
+        // Much later it stalls again: the handshake is old and sending goes unanswered.
+        handshakeAt = System.currentTimeMillis() - 600_000
+        waitFor("a second restart") { tunnels.restarts.get() >= 2 }
     }
 
     @Test
@@ -328,6 +365,12 @@ private class FakeTunnels : EndpointTunnels {
     }
 
     override fun endpointsInUse(name: String): Map<String, String> = addresses
+
+    val restarts = AtomicInteger()
+
+    override suspend fun restart(profile: TunnelProfile) {
+        restarts.incrementAndGet()
+    }
 
     override suspend fun reconnect(profile: TunnelProfile) {
         // Recorded before counted: a test that waits for the count then reads the list.
