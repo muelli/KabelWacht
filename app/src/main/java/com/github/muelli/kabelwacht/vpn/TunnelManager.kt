@@ -138,16 +138,26 @@ class TunnelManager(
      * tunnel that is up. If it cannot be brought up again, that is reported as
      * [unexpectedlyDown] and thrown.
      */
-    override suspend fun reconnect(profile: TunnelProfile) = withContext(ioDispatcher) {
+    override suspend fun reconnect(profile: TunnelProfile) = downAndUp(profile, keepAddresses = false)
+
+    override suspend fun restart(profile: TunnelProfile) = downAndUp(profile, keepAddresses = true)
+
+    /** Whether Android runs the VPN as always-on, or null if it cannot tell. */
+    suspend fun isAlwaysOn(): Boolean? = withContext(ioDispatcher) {
+        runCatching { backend.isAlwaysOn() }.getOrNull()
+    }
+
+    private suspend fun downAndUp(profile: TunnelProfile, keepAddresses: Boolean) = withContext(ioDispatcher) {
         // Not cancellable: stopping between the DOWN and the UP would leave it off.
         withContext(NonCancellable) {
             requests.withLock {
                 if (profile.name !in backend.runningTunnelNames) return@withLock
                 generation++
                 lastSwitch = null
+                val pinned = addressesInUse?.takeIf { keepAddresses && it.tunnel == profile.name }
                 applyState(profile, up = false)
                 try {
-                    applyState(profile, up = true)
+                    applyState(profile, up = true, pinned = pinned)
                 } catch (e: Exception) {
                     _unexpectedlyDown.tryEmit(profile.name)
                     throw e
@@ -162,7 +172,12 @@ class TunnelManager(
 
     // Callers hold [requests]. A [recoverable] UP is remembered, so that a stray DOWN
     // right after it can be put right; a recovery itself is not, to retry only once.
-    private suspend fun applyState(profile: TunnelProfile, up: Boolean, recoverable: Boolean = true) {
+    private suspend fun applyState(
+        profile: TunnelProfile,
+        up: Boolean,
+        recoverable: Boolean = true,
+        pinned: AddressesInUse? = null,
+    ) {
         val tunnel = tunnelFor(profile.name)
         changing {
             if (up) {
@@ -172,16 +187,16 @@ class TunnelManager(
                 val downRecently = others.isNotEmpty() ||
                     lastDownAt?.let { now() - it < SWITCH_RACE_MILLIS } == true
                 if (recoverable && downRecently) {
-                    lastSwitch = Switch(profile, now(), generation)
+                    lastSwitch = Switch(profile, now(), generation, pinned)
                 }
             }
             if (up) {
                 // A new Config, so the endpoint hostnames are looked up now: the backend
                 // keeps what it resolved on the Config for a couple of minutes.
-                val config = freshConfig(profile.config)
+                val config = pinned?.let { pinnedConfig(profile.config, it) } ?: freshConfig(profile.config)
                 addressesInUse = null
                 backend.setState(tunnel, Tunnel.State.UP, config)
-                addressesInUse = AddressesInUse(profile.name, hostnameEndpoints(config))
+                addressesInUse = pinned ?: AddressesInUse(profile.name, hostnameEndpoints(config))
             } else {
                 backend.setState(tunnel, Tunnel.State.DOWN, profile.config)
                 addressesInUse = null
@@ -224,6 +239,16 @@ class TunnelManager(
     // The same configuration, parsed anew; the original if that somehow fails.
     private fun freshConfig(config: Config): Config =
         runCatching { ConfigStore.parse(config.toWgQuickString()) }.getOrDefault(config)
+
+    // [config] with each hostname endpoint replaced by the address it was in use with.
+    private fun pinnedConfig(config: Config, pinned: AddressesInUse): Config {
+        var text = config.toWgQuickString()
+        for ((host, address) in pinned.addresses) {
+            val literal = if (':' in address) "[${address.trim('[', ']')}]" else address
+            text = text.replace("Endpoint = $host:", "Endpoint = $literal:")
+        }
+        return ConfigStore.parse(text)
+    }
 
     // Hostname endpoints of [config] and the address each was brought up with. The
     // backend resolved them a moment ago and the endpoint remembers the answer, so
@@ -272,7 +297,7 @@ class TunnelManager(
         withContext(ioDispatcher) {
             requests.withLock {
                 if (generation != switch.generation) return@withLock
-                runCatching { applyState(switch.profile, up = true, recoverable = false) }
+                runCatching { applyState(switch.profile, up = true, recoverable = false, pinned = switch.pinned) }
                     .onFailure { _unexpectedlyDown.tryEmit(switch.profile.name) }
             }
         }
@@ -299,7 +324,7 @@ class TunnelManager(
     private class AddressesInUse(val tunnel: String, val addresses: Map<String, String>)
 
     /** [profile] was brought up at [at], by request [generation], right after a tunnel went down. */
-    private class Switch(val profile: TunnelProfile, val at: Long, val generation: Long)
+    private class Switch(val profile: TunnelProfile, val at: Long, val generation: Long, val pinned: AddressesInUse?)
 
     internal companion object {
         /** How long after a tunnel was taken down a stray DOWN of the next one is put down to [Switch]. */
