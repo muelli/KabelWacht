@@ -99,8 +99,14 @@ class AppContainer(context: Context) {
 
         // Bring a tunnel back whose peer has moved to another address, which a
         // hostname endpoint (dynamic DNS) is only resolved for once, at connect.
-        EndpointWatchdog(tunnelManager, { repository.get(it) }, PhysicalNetworkResolver(networkMonitor))
-            .observe(scope)
+        // A stalled tunnel is restarted once; if that helps, mention always-on VPN.
+        EndpointWatchdog(
+            tunnels = tunnelManager,
+            profiles = { repository.get(it) },
+            resolver = PhysicalNetworkResolver(networkMonitor),
+            online = { networkMonitor.physicalNetwork() != null },
+            onRecovered = { if (tunnelManager.isAlwaysOn() == false) notifier.suggestAlwaysOn(it) },
+        ).observe(scope)
 
         // Sync foreground monitor service lifecycle with active automations
         scope.launch {

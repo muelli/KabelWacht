@@ -6,6 +6,12 @@ in F-Droid live in `fastlane/metadata/android/en-US/changelogs/`.
 
 ## [Unreleased]
 
+### Added
+- A tunnel that **stops getting through is restarted once** (#103). This does not
+  repeat until a handshake has succeeded. Without "Block connections without
+  VPN", traffic can leave outside the tunnel during that brief restart. If the
+  restart helps and always-on VPN is off, a notification points that setting out.
+
 ## [236] — versionCode 236
 
 ### Changed

@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 
 /** Resolves a hostname to the addresses it points to right now, as text. */
 interface HostResolver {
@@ -32,10 +33,16 @@ interface EndpointTunnels : TunnelSource {
 
     /** Takes [profile] down and up again, resolving its endpoints afresh. */
     suspend fun reconnect(profile: TunnelProfile)
+
+    /**
+     * Takes [profile] down and up again, keeping the addresses its hostname
+     * endpoints are in use with, so that it needs no lookup to come back.
+     */
+    suspend fun restart(profile: TunnelProfile)
 }
 
 /**
- * Brings a tunnel back whose peer moved to another address.
+ * Brings back a tunnel that has stopped getting through.
  *
  * WireGuard resolves an endpoint's hostname once, when the tunnel comes up. If
  * the peer's address changes after that — or the dynamic DNS record still held
@@ -44,19 +51,30 @@ interface EndpointTunnels : TunnelSource {
  *
  * While a tunnel with a hostname endpoint looks stalled (see [StallTracker]),
  * this looks the hostname up again, through the physical network because the
- * tunnel itself is what is not working. Only if the address the tunnel is using
- * is no longer among the answers is the tunnel reconnected: a peer that is
- * merely down is looked up at ever longer intervals, but never restarted.
+ * tunnel itself is what is not working. If the address the tunnel is using is
+ * no longer among the answers, the tunnel is reconnected.
+ *
+ * Otherwise the fault may be the tunnel's own UDP socket, which can stop
+ * working while the device idles. So a stalled tunnel is also restarted as it
+ * is, **once**: no further restart happens until a handshake has succeeded, so
+ * a peer that is merely down is not restarted over and over. If the handshake
+ * follows right after the restart, [onRecovered] is told.
  */
 class EndpointWatchdog(
     private val tunnels: EndpointTunnels,
     private val profiles: (String) -> TunnelProfile?,
     private val resolver: HostResolver,
+    private val online: () -> Boolean = { true },
+    private val onRecovered: suspend (String) -> Unit = {},
     private val now: () -> Long = SystemClock::elapsedRealtime,
     private val pollMillis: Long = POLL_MILLIS,
     private val resolveTimeoutMillis: Long = RESOLVE_TIMEOUT_MILLIS,
     private val newTracker: () -> StallTracker = { StallTracker() },
 ) {
+
+    // When (wall clock) each tunnel was restarted, until a handshake follows. Kept
+    // here, not in [watch]: a restart takes the tunnel down, which restarts that.
+    private val restartedAt = ConcurrentHashMap<String, Long>()
 
     /** Watches whichever tunnel is up, for as long as [scope] lives. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -70,28 +88,47 @@ class EndpointWatchdog(
         val tracker = newTracker()
         while (true) {
             delay(pollMillis)
-            // Tunnels whose endpoints are literal addresses have nothing to re-resolve.
-            if (tunnels.endpointsInUse(name).isEmpty()) continue
             val stats = tunnels.statistics(name) ?: continue
+            noteRecovery(name, stats)
             if (!tracker.onSample(stats, now())) continue
 
-            if (endpointMoved(name)) {
-                val profile = profiles(name)
-                if (profile != null) {
+            val profile = profiles(name)
+            if (profile != null) {
+                if (endpointMoved(name)) {
                     Log.i(TAG, "$name: its endpoint now resolves elsewhere; reconnecting")
-                    try {
-                        tunnels.reconnect(profile)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w(TAG, "$name: reconnecting failed", e)
-                    }
+                    attempt(name) { tunnels.reconnect(profile) }
+                    tracker.reset()
+                    continue
+                }
+                // Without a network a restart cannot help, and would be wasted.
+                if (online() && restartedAt.putIfAbsent(name, stats.sampledAtMillis) == null) {
+                    Log.i(TAG, "$name: not getting through; restarting it once")
+                    attempt(name) { tunnels.restart(profile) }
                     tracker.reset()
                     continue
                 }
             }
             tracker.checkedWithoutChange(now())
         }
+    }
+
+    private suspend fun attempt(name: String, action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "$name: reconnecting failed", e)
+        }
+    }
+
+    // A handshake since the restart allows the next one; a prompt one is its doing.
+    private suspend fun noteRecovery(name: String, stats: TunnelStatistics) {
+        val since = restartedAt[name] ?: return
+        val handshake = stats.lastHandshakeEpochMillis ?: return
+        if (handshake <= since) return
+        restartedAt.remove(name)
+        if (handshake - since <= RECOVERY_WINDOW_MILLIS) onRecovered(name)
     }
 
     // True if some hostname endpoint no longer includes the address in use.
@@ -116,6 +153,7 @@ class EndpointWatchdog(
         private const val TAG = "KabelWacht"
         const val POLL_MILLIS = 5_000L
         const val RESOLVE_TIMEOUT_MILLIS = 15_000L
+        const val RECOVERY_WINDOW_MILLIS = 30_000L
     }
 }
 

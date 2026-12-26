@@ -190,4 +190,6 @@
     <string name="alert_peer_silent_text">The other end has not answered for a minute, so no traffic goes through the tunnel. Check the endpoint address, the keys, and that the peer is up. This goes away when it answers.</string>
     <string name="always_on_failed_title">Always-on VPN is not connected</string>
     <string name="always_on_failed_text">Could not connect “%1$s”. Open KabelWacht to connect it.</string>
+    <string name="always_on_hint_title">“%1$s” was restarted and works again</string>
+    <string name="always_on_hint_text">It had stopped getting through. Android\'s always-on VPN setting, which is off, may help keep it working while the device is idle. Tap to open the VPN settings.</string>
 </resources>
