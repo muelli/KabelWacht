@@ -122,6 +122,7 @@ jobs:
           SIGNED="$RUNNER_TEMP/$APK_NAME"
           "$BUILD_TOOLS/zipalign" -f 4 "$UNSIGNED" "$ALIGNED"
           "$BUILD_TOOLS/apksigner" sign \
+            --alignment-preserved --v1-signing-enabled false \
             --ks "$RUNNER_TEMP/app.p12" \
             --ks-pass env:APP_PASS \
             --ks-key-alias app \
